@@ -54,7 +54,7 @@ export const servicesType = pgTable("services_type", {
   name: text("name").notNull().unique(),
 }, (table) => {
   return {
-    nameIdx: index("name_idx").on(table.name),
+    nameIndex: index("name_index").on(table.name),
   };
 });
 
@@ -63,9 +63,11 @@ export const AuthorsType = pgTable("authors_type", {
   name: text("name").notNull().unique(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").unique().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => {
   return {
     nameIdx: index("name_idx").on(table.name),
     emailIdx: index("email_idx").on(table.email),
+    createdAtIdx: index("created_at_idx").on(table.createdAt),
   };
 });

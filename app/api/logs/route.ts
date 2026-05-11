@@ -11,6 +11,8 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { createLogSchema } from "@/lib/validations/log";
+import { authenticate } from "@/app/middlwares/protctedRoutes";
+import jsonwebtoken from "jsonwebtoken";
 
 const VALID_LOG_LEVELS = new Set([
   "debug",
@@ -64,6 +66,14 @@ function parseDate(value: string | null): Date | null | undefined {
 export async function POST(req: NextRequest) {
   try {
 
+    const authResult = await authenticate(req);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
+
+    const uncodeJWt = authResult as { email: string; name: string };
+    console.log("Authenticated user:", uncodeJWt.email, uncodeJWt.name);
+
     const body = await req.json();
 
     // Validate payload with Zod
@@ -99,7 +109,11 @@ export async function POST(req: NextRequest) {
       traceId: log.traceId,
       spanId: log.spanId,
       requestId: log.requestId,
-      metadata: log.metadata,
+      metadata: {
+        username: uncodeJWt.name,
+        email: uncodeJWt.email,
+        ...log.metadata,
+      },
     });
 
     // Success response
@@ -130,6 +144,11 @@ export async function POST(req: NextRequest) {
 // =============================================
 export async function GET(req: NextRequest) {
   try {
+
+    const authResult = await authenticate(req);
+    if (authResult instanceof NextResponse) {
+      return authResult;
+    }
 
     const { searchParams } = new URL(req.url);
 

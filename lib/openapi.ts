@@ -11,10 +11,19 @@ export const openApiDocument = {
       description: "Current deployment",
     },
   ],
+  security: [
+    {
+      bearerAuth: [],
+    },
+  ],
   tags: [
     {
       name: "Logs",
       description: "Ingest and query application logs.",
+    },
+    {
+      name: "Auth",
+      description: "Authentication endpoints.",
     },
   ],
   paths: {
@@ -24,6 +33,11 @@ export const openApiDocument = {
         summary: "List logs",
         description:
           "Returns up to 50 logs. Results can be filtered by service, level, and environment.",
+        security: [
+          {
+            bearerAuth: [],
+          },
+        ],
         parameters: [
           {
             name: "service",
@@ -187,6 +201,11 @@ export const openApiDocument = {
         tags: ["Logs"],
         summary: "Ingest a log",
         description: "Stores a new application log entry.",
+        security: [
+          {
+            bearerAuth: [],
+          },
+        ],
         requestBody: {
           required: true,
           content: {
@@ -428,8 +447,311 @@ export const openApiDocument = {
         },
       }
     },
+    "/api/auth/login": {
+      post: {
+        tags: ["Auth"],
+        summary: "Login",
+        description: "Authenticate a user and return a JWT token.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email", "password"],
+                properties: {
+                  email: {
+                    type: "string",
+                    format: "email",
+                    example: "user@example.com",
+                  },
+                  password: {
+                    type: "string",
+                    example: "password123",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Login successful.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["message", "token"],
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Author logged in successfully.",
+                    },
+                    token: {
+                      type: "string",
+                      example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid credentials or missing fields.",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+          "500": {
+            $ref: "#/components/responses/InternalServerError",
+          },
+        },
+      },
+      get: {
+        tags: ["Auth"],
+        summary: "Get author by ID",
+        description: "Retrieve author information by ID. Requires authentication.",
+        security: [
+          {
+            bearerAuth: [],
+          },
+        ],
+        parameters: [
+          {
+            name: "id",
+            in: "query",
+            required: true,
+            schema: {
+              type: "string",
+            },
+            description: "Author ID to retrieve.",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Author retrieved successfully.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      id: {
+                        type: "string",
+                      },
+                      name: {
+                        type: "string",
+                      },
+                      email: {
+                        type: "string",
+                      },
+                      // Add other fields as needed
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Missing or invalid ID.",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized.",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+          "404": {
+            description: "Author not found.",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+          "500": {
+            $ref: "#/components/responses/InternalServerError",
+          },
+        },
+      },
+    },
+    "/api/auth/signup": {
+      post: {
+        tags: ["Auth"],
+        summary: "Signup",
+        description: "Register a new user and return a JWT token.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["name", "email", "password"],
+                properties: {
+                  name: {
+                    type: "string",
+                    example: "John Doe",
+                  },
+                  email: {
+                    type: "string",
+                    format: "email",
+                    example: "user@example.com",
+                  },
+                  password: {
+                    type: "string",
+                    example: "password123",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Signup successful.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["message", "token"],
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Author created successfully.",
+                    },
+                    token: {
+                      type: "string",
+                      example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid data or user already exists.",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+          "500": {
+            $ref: "#/components/responses/InternalServerError",
+          },
+        },
+      },
+      get: {
+        tags: ["Auth"],
+        summary: "Search authors",
+        description: "Search for authors by email or name. Requires authentication.",
+        security: [
+          {
+            bearerAuth: [],
+          },
+        ],
+        parameters: [
+          {
+            name: "email",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+              format: "email",
+            },
+            description: "Email to search for.",
+          },
+          {
+            name: "name",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+            },
+            description: "Name to search for.",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Authors retrieved successfully.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      id: {
+                        type: "string",
+                      },
+                      name: {
+                        type: "string",
+                      },
+                      email: {
+                        type: "string",
+                      },
+                      // Add other fields as needed
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized.",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+          "404": {
+            description: "No authors found.",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/ErrorResponse",
+                },
+              },
+            },
+          },
+          "500": {
+            $ref: "#/components/responses/InternalServerError",
+          },
+        },
+      },
+    },
   },
   components: {
+    securitySchemes: {
+      bearerAuth: {
+        type: "http",
+        scheme: "bearer",
+        bearerFormat: "JWT",
+      },
+    },
     schemas: {
       CreateLogRequest: {
         type: "object",
